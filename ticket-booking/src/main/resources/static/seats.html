@@ -1,0 +1,265 @@
+==<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema Star - Chọn Ghế & Hóa Đơn</title>
+    <style>
+        :root {
+            --primary: #e94560;
+            --available-color: #2ecc71;
+            --booked-color: #475569;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --yellow: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: white; margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+        }
+
+        .header-info { text-align: center; margin-bottom: 30px; }
+        h2 { color: var(--yellow); letter-spacing: 2px; text-transform: uppercase; margin-top: 10px; }
+
+        /* Màn hình */
+        .screen-container { perspective: 400px; margin-bottom: 40px; width: 100%; text-align: center; }
+        .screen {
+            width: 60%; height: 7px; background: #e2e8f0; margin: 0 auto;
+            border-radius: 50%; box-shadow: 0 10px 25px rgba(255,255,255,0.2);
+            transform: rotateX(-30deg);
+        }
+        .screen-text { font-size: 12px; color: #64748b; margin-top: 15px; letter-spacing: 5px; }
+
+        /* Sơ đồ ghế quan trọng */
+        #seat-map {
+            display: grid; grid-template-columns: repeat(10, 45px); gap: 12px;
+            justify-content: center; padding: 20px; background: rgba(255,255,255,0.02); border-radius: 20px;
+            min-height: 200px;
+        }
+
+        .seat {
+            width: 45px; height: 40px; border-radius: 6px 6px 12px 12px;
+            cursor: pointer; display: flex; align-items: center;
+            justify-content: center; font-size: 10px; font-weight: bold;
+            transition: 0.3s; border: none; color: white;
+        }
+
+        .available { background: var(--available-color); box-shadow: 0 4px 0 #27ae60; }
+        .available:hover { transform: translateY(-5px); filter: brightness(1.2); }
+        .booked { background: var(--booked-color); cursor: not-allowed; opacity: 0.5; box-shadow: 0 4px 0 #1e293b; }
+
+        /* Legend */
+        .legend { display: flex; gap: 30px; margin-top: 40px; padding: 15px 30px; background: var(--card-bg); border-radius: 30px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 1000;
+            justify-content: center; align-items: center; backdrop-filter: blur(8px);
+        }
+        .modal-box {
+            background: var(--card-bg); border: 1px solid var(--primary); border-radius: 20px;
+            width: 90%; max-width: 400px; padding: 30px; text-align: center;
+        }
+
+        /* INVOICE */
+        .invoice-box {
+            background: white; color: #333; padding: 25px; border-radius: 15px;
+            width: 90%; max-width: 350px; font-family: 'Courier New', Courier, monospace;
+            text-align: left;
+        }
+        .inv-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .inv-price { font-size: 20px; color: #27ae60; font-weight: bold; text-align: center; display: block; margin: 10px 0; }
+
+        .input-group { text-align: left; margin-top: 15px; }
+        .input-group input {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+            background: #0f172a; color: white; box-sizing: border-box; margin-top: 5px;
+        }
+        .input-readonly { background: #1e293b !important; color: var(--yellow) !important; cursor: not-allowed; }
+
+        .btn { padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; width: 100%; }
+        .btn-confirm { background: var(--primary); color: white; margin-top: 20px; }
+        .back-link { margin-top: 30px; color: #64748b; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="header-info">
+    <h2 id="movie-name">ĐANG TẢI PHIM...</h2>
+    <p id="showtime-detail" style="color: #888;">Đang tải suất chiếu...</p>
+</div>
+
+<div class="screen-container">
+    <div class="screen"></div>
+    <div class="screen-text">MÀN HÌNH</div>
+</div>
+
+<div id="seat-map">
+    <p>Đang khởi tạo sơ đồ ghế...</p>
+</div>
+
+<div class="legend">
+    <div class="legend-item"><div class="seat available" style="width:20px;height:18px"></div><span>Trống</span></div>
+    <div class="legend-item"><div class="seat booked" style="width:20px;height:18px"></div><span>Đã đặt</span></div>
+</div>
+
+<a href="index.html" class="back-link">← Quay lại trang chủ</a>
+
+<div id="bookingModal" class="modal-overlay">
+    <div class="modal-box">
+        <h3>🎟️ XÁC NHẬN ĐẶT VÉ</h3>
+        <p id="modal-seat-info" style="font-size: 1.2rem; font-weight: bold; color: var(--primary);"></p>
+        <div class="input-group">
+            <label>Họ và tên</label>
+            <input type="text" id="custName" placeholder="Tên khách hàng">
+        </div>
+        <div class="input-group">
+            <label>Số điện thoại</label>
+            <input type="text" id="custPhone" placeholder="Số điện thoại">
+        </div>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn" style="background:#334155; color:white" onclick="closeModal()">HỦY</button>
+            <button class="btn btn-confirm" onclick="submitBooking()">ĐẶT VÉ NGAY</button>
+        </div>
+    </div>
+</div>
+
+<div id="invoiceModal" class="modal-overlay">
+    <div class="invoice-box">
+        <h3 style="text-align: center;">🎟️ CINEMA STAR</h3>
+        <hr>
+        <div class="inv-row"><span>Phim:</span> <strong id="invMovie"></strong></div>
+        <div class="inv-row"><span>Suất chiếu:</span> <span id="invTime"></span></div>
+        <div class="inv-row"><span>Phòng:</span> <span id="invRoom"></span></div>
+        <div class="inv-row"><span>Ghế:</span> <strong id="invSeat" style="color:red"></strong></div>
+        <hr>
+        <span class="inv-price"><span id="invPrice"></span> VNĐ</span>
+        <div style="text-align: center; margin: 10px 0;">
+            <img id="invQR" src="" alt="QR Code" style="width: 120px;">
+        </div>
+        <button class="btn" style="background:#333; color:white" onclick="finishBooking()">ĐÓNG & XEM LỊCH SỬ</button>
+    </div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const SHOWTIME_ID = urlParams.get('showtimeId');
+    const API_BASE_SEATS = "http://localhost:8080/api/seats";
+    const API_BASE_BOOKINGS = "http://localhost:8080/api/bookings";
+
+    let currentSeatId = null;
+
+    // Tự động điền user
+    function autoFillUser() {
+        const userJson = localStorage.getItem("loggedUser");
+        if (userJson) {
+            const user = JSON.parse(userJson);
+            const nameInput = document.getElementById("custName");
+            nameInput.value = user.fullName || user.username || "";
+            nameInput.classList.add("input-readonly");
+            nameInput.readOnly = true;
+        }
+    }
+
+    async function loadSeats() {
+        if (!SHOWTIME_ID) return window.location.href = 'index.html';
+
+        const mapContainer = document.getElementById("seat-map");
+        try {
+            // Lấy Showtime
+            const stRes = await fetch(`http://localhost:8080/api/showtimes/${SHOWTIME_ID}`);
+            if(!stRes.ok) throw new Error("Không tìm thấy suất chiếu");
+            const stData = await stRes.json();
+
+            document.getElementById("movie-name").innerText = stData.movie?.title || "Phim";
+            document.getElementById("showtime-detail").innerText = `${stData.roomName} | ${new Date(stData.startTime).toLocaleString('vi-VN')}`;
+
+            // Lấy Seats
+            const response = await fetch(`${API_BASE_SEATS}/showtime/${SHOWTIME_ID}`);
+            const seats = await response.json();
+
+            mapContainer.innerHTML = "";
+            seats.sort((a, b) => a.id - b.id).forEach(seat => {
+                const seatDiv = document.createElement("div");
+                seatDiv.innerText = seat.seatNumber;
+                seatDiv.className = `seat ${seat.isBooked ? 'booked' : 'available'}`;
+                if (!seat.isBooked) seatDiv.onclick = () => openBookingModal(seat.id, seat.seatNumber);
+                mapContainer.appendChild(seatDiv);
+            });
+        } catch (e) {
+            console.error(e);
+            mapContainer.innerHTML = `<p style="color:red">Lỗi tải dữ liệu: ${e.message}</p>`;
+        }
+    }
+
+    function openBookingModal(id, number) {
+        currentSeatId = id;
+        document.getElementById("modal-seat-info").innerText = "Ghế: " + number;
+        autoFillUser();
+        document.getElementById("bookingModal").style.display = "flex";
+    }
+
+    function closeModal() { document.getElementById("bookingModal").style.display = "none"; }
+
+    async function submitBooking() {
+        const name = document.getElementById("custName").value;
+        const phone = document.getElementById("custPhone").value;
+        const userJson = localStorage.getItem("loggedUser");
+
+        if (!userJson) {
+            alert("Bạn phải đăng nhập để đặt vé!");
+            return;
+        }
+        const user = JSON.parse(userJson);
+
+        if (!name || !phone) return alert("Vui lòng nhập đủ thông tin!");
+
+        const bookingData = {
+            customerName: name,
+            customerPhone: phone,
+            seat: { id: currentSeatId },
+            user: { id: user.id || user.userId }
+        };
+
+        try {
+            const res = await fetch(API_BASE_BOOKINGS, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookingData)
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                showInvoice(data);
+            } else {
+                alert("Lỗi đặt vé!");
+            }
+        } catch (e) { alert("Lỗi kết nối server!"); }
+    }
+
+    function showInvoice(data) {
+        closeModal();
+        document.getElementById("invMovie").innerText = data.seat.showtime.movie.title;
+        document.getElementById("invTime").innerText = new Date(data.seat.showtime.startTime).toLocaleString('vi-VN');
+        document.getElementById("invRoom").innerText = data.seat.showtime.roomName;
+        document.getElementById("invSeat").innerText = data.seat.seatNumber;
+        document.getElementById("invPrice").innerText = data.seat.showtime.ticketPrice.toLocaleString();
+        document.getElementById("invQR").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=BOOKING-${data.id}`;
+        document.getElementById("invoiceModal").style.display = "flex";
+    }
+
+    function finishBooking() {
+        window.location.href = "history.html";
+    }
+
+    // Khởi chạy
+    window.onload = loadSeats;
+</script>
+</body>
+</html>

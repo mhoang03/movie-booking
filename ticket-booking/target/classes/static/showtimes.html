@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Cinema Star - Chọn Suất Chiếu</title>
+    <style>
+        :root { --primary: #e94560; --bg: #1a1a2e; --card: #16213e; --yellow: #f1c40f; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 40px;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 800px; margin: 0 auto; }
+
+        h2 { color: var(--yellow); letter-spacing: 2px; margin-bottom: 10px; }
+        #movie-info { color: #888; margin-bottom: 30px; }
+
+        .showtime-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .time-slot {
+            background: var(--card);
+            padding: 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            border: 1px solid #0f3460;
+            transition: 0.3s;
+        }
+
+        .time-slot:hover {
+            background: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+            border-color: white;
+        }
+
+        .time-slot .time { font-size: 1.8rem; font-weight: bold; display: block; }
+        .time-slot .room { font-size: 0.9rem; color: #94a3b8; margin-top: 5px; display: block; }
+        .time-slot:hover .room { color: white; }
+
+        .btn-back {
+            margin-top: 50px;
+            background: none;
+            border: 1px solid #444;
+            color: #888;
+            padding: 10px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-back:hover { color: white; border-color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 id="movie-title">Đang tải phim...</h2>
+    <p id="movie-info"></p>
+
+    <div id="showtime-list" class="showtime-grid">
+        <p>Đang tải danh sách suất chiếu...</p>
+    </div>
+
+    <a href="index.html" class="btn-back">⬅ Quay lại trang chủ</a>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const movieId = urlParams.get('movieId');
+
+    async function loadShowtimes() {
+        try {
+            // 1. Tải thông tin phim
+            const movieRes = await fetch(`http://localhost:8080/api/movies/${movieId}`);
+            const movie = await movieRes.json();
+            document.getElementById("movie-title").innerText = movie.title;
+            document.getElementById("movie-info").innerText = `${movie.genre} | ${movie.duration} phút`;
+
+            // 2. Tải danh sách suất chiếu
+            const res = await fetch(`http://localhost:8080/api/showtimes/movie/${movieId}`);
+            const showtimes = await res.json();
+            const container = document.getElementById("showtime-list");
+            container.innerHTML = "";
+
+            if (showtimes.length === 0) {
+                container.innerHTML = "<p>Phim này hiện chưa có suất chiếu.</p>";
+                return;
+            }
+
+            showtimes.forEach(s => {
+                const card = document.createElement("div");
+                card.className = "time-slot";
+
+                // QUAN TRỌNG: Phải trỏ đúng về seats.html
+                card.onclick = () => window.location.href = `seats.html?showtimeId=${s.id}`;
+
+                const timeStr = new Date(s.startTime).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
+
+                card.innerHTML = `
+                    <span class="time">${timeStr}</span>
+                    <span class="room">${s.roomName}</span>
+                    <span style="color:var(--yellow); font-weight:bold;">${s.ticketPrice.toLocaleString()}đ</span>
+                `;
+                container.appendChild(card);
+            });
+        } catch (error) {
+            document.getElementById("showtime-list").innerHTML = "Lỗi kết nối máy chủ!";
+        }
+    }
+
+    if (movieId) {
+        loadShowtimes();
+    } else {
+        // Nếu không có movieId trên URL thì đá về trang chủ
+        window.location.href = 'index.html';
+    }
+</script>
+</body>
+</html>

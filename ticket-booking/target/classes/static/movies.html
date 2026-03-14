@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Cinema Star - Trang Chủ</title>
+    <style>
+        :root { --primary: #e94560; --bg: #1a1a2e; --card: #16213e; --yellow: #f1c40f; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header { text-align: center; padding: 50px 0 30px; background: linear-gradient(to bottom, #0f3460, var(--bg)); }
+        h1 { color: var(--yellow); letter-spacing: 4px; margin: 0; font-size: 2.5rem; text-shadow: 2px 2px 10px rgba(0,0,0,0.5); }
+        header p { color: #888; margin-top: 10px; font-style: italic; }
+
+        /* Search Bar */
+        .search-container {
+            max-width: 600px;
+            margin: -25px auto 40px;
+            padding: 0 20px;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 15px 25px;
+            border-radius: 40px;
+            border: 2px solid #0f3460;
+            background: var(--card);
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        #searchInput:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.4);
+        }
+
+        /* Movie Grid */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+        }
+
+        .movie-card {
+            background: var(--card);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid #1e293b;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 15px 30px rgba(233, 69, 96, 0.2);
+            border-color: var(--primary);
+        }
+
+        .movie-card img { width: 100%; height: 400px; object-fit: cover; }
+
+        .movie-info { padding: 20px; text-align: center; }
+        .movie-info h3 { margin: 0 0 10px; font-size: 1.3rem; color: var(--yellow); }
+        .movie-info p { color: #94a3b8; font-size: 0.9rem; margin: 5px 0; }
+
+        .btn-book {
+            display: inline-block;
+            margin-top: 15px;
+            background: var(--primary);
+            color: white;
+            padding: 10px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .movie-card:hover .btn-book { background: white; color: var(--primary); }
+
+        footer {
+            background: #0f172a;
+            color: #64748b;
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid #1e293b;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎬 CINEMA STAR</h1>
+    <p>Trải nghiệm điện ảnh đỉnh cao tại UTM</p>
+</header>
+
+<div class="search-container">
+    <input type="text" id="searchInput" oninput="filterMovies()" placeholder="Tìm tên phim hoặc thể loại...">
+</div>
+
+<div id="movie-list" class="movie-grid">
+</div>
+
+<footer>
+    <p>&copy; 2026 <strong>Cinema Star Project</strong> | Sinh viên thực hiện: <strong>Đỗ Minh Hoàng</strong></p>
+</footer>
+
+<script>
+    let allMovies = [];
+
+    async function loadMovies() {
+        try {
+            const res = await fetch("http://localhost:8080/api/movies");
+            allMovies = await res.json();
+            renderMovies(allMovies);
+        } catch (err) {
+            document.getElementById("movie-list").innerHTML = "Lỗi kết nối Server...";
+        }
+    }
+
+    function renderMovies(movies) {
+        const container = document.getElementById("movie-list");
+        container.innerHTML = "";
+
+        movies.forEach(m => {
+            const card = document.createElement("div");
+            card.className = "movie-card";
+            // CHÚ Ý: Chuyển hướng sang showtimes.html kèm theo ID phim
+            card.onclick = () => window.location.href = `showtimes.html?movieId=${m.id}`;
+            card.innerHTML = `
+                <img src="${m.posterUrl}" alt="${m.title}">
+                <div class="movie-info">
+                    <h3>${m.title}</h3>
+                    <p>${m.genre} • ${m.duration} phút</p>
+                    <div class="btn-book">XEM SUẤT CHIẾU</div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function filterMovies() {
+        const term = document.getElementById("searchInput").value.toLowerCase();
+        const filtered = allMovies.filter(m =>
+            m.title.toLowerCase().includes(term) || m.genre.toLowerCase().includes(term)
+        );
+        renderMovies(filtered);
+    }
+
+    loadMovies();
+</script>
+</body>
+</html>

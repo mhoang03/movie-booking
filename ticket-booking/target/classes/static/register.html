@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Cinema Star - Đăng Ký Thành Viên</title>
+    <style>
+        :root { --primary: #e94560; --bg: #1a1a2e; --card: #16213e; --yellow: #f1c40f; --text: #94a3b8; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: white;
+        }
+
+        .register-card {
+            background: var(--card);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            width: 380px;
+            text-align: center;
+            border: 1px solid #0f3460;
+            transition: 0.3s;
+        }
+
+        .register-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            color: var(--yellow);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            margin-top: 5px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 8px rgba(233, 69, 96, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background: #ff4d6d;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        p {
+            margin-top: 25px;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        p a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        p a:hover {
+            text-decoration: underline;
+        }
+
+        /* Hiệu ứng loading đơn giản */
+        .btn-loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="register-card">
+    <h2>ĐĂNG KÝ THÀNH VIÊN</h2>
+
+    <div class="input-group">
+        <input type="text" id="regFullName" placeholder="Họ và tên đầy đủ">
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="regUser" placeholder="Tên đăng nhập">
+    </div>
+
+    <div class="input-group">
+        <input type="password" id="regPass" placeholder="Mật khẩu">
+    </div>
+
+    <button id="regBtn" onclick="doRegister()">ĐĂNG KÝ NGAY</button>
+
+    <p>Đã có tài khoản? <a href="login.html">Đăng nhập tại đây</a></p>
+</div>
+
+<script>
+    async function doRegister() {
+        const fullName = document.getElementById("regFullName").value;
+        const username = document.getElementById("regUser").value;
+        const password = document.getElementById("regPass").value;
+        const btn = document.getElementById("regBtn");
+
+        // Kiểm tra cơ bản
+        if (!fullName || !username || !password) {
+            alert("Vui lòng điền đầy đủ thông tin!");
+            return;
+        }
+
+        const user = {
+            fullName: fullName,
+            username: username,
+            password: password
+        };
+
+        // Hiệu ứng chờ
+        btn.innerText = "ĐANG XỬ LÝ...";
+        btn.classList.add("btn-loading");
+
+        try {
+            const res = await fetch("http://localhost:8080/api/auth/register", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(user)
+            });
+
+            if (res.ok) {
+                alert("🎉 Chúc mừng " + fullName + "! Đăng ký thành công.");
+                window.location.href = "login.html";
+            } else {
+                const errorText = await res.text();
+                alert("Lỗi: " + errorText);
+            }
+        } catch (error) {
+            alert("Lỗi kết nối đến Server!");
+        } finally {
+            btn.innerText = "ĐĂNG KÝ NGAY";
+            btn.classList.remove("btn-loading");
+        }
+    }
+
+    // Cho phép nhấn Enter để đăng ký
+    document.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') doRegister();
+    });
+</script>
+
+</body>
+</html>

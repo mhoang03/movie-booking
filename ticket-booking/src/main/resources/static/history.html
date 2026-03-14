@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema Star - Lịch sử đặt vé</title>
+    <style>
+        :root {
+            --primary: #e94560;
+            --bg: #1a1a2e;
+            --card: #16213e;
+            --yellow: #f1c40f;
+            --text-muted: #94a3b8;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: white;
+            padding: 20px;
+            margin: 0;
+        }
+        .history-container {
+            max-width: 1000px;
+            margin: 40px auto;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h2 {
+            color: var(--yellow);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #1e293b;
+            font-size: 14px;
+        }
+        tr:hover { background: rgba(233, 69, 96, 0.05); }
+
+        .movie-name { font-weight: bold; color: white; display: block; margin-bottom: 4px; }
+        .info-sub { font-size: 12px; color: var(--text-muted); }
+        .seat-tag {
+            background: var(--yellow);
+            color: #000;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status-tag {
+            background: #27ae60;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .price-text { color: #2ecc71; font-weight: bold; }
+
+        #loading { text-align: center; padding: 40px; color: var(--text-muted); }
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: 0.3s;
+        }
+        .back-link:hover { color: var(--primary); }
+
+        /* Responsive cho điện thoại */
+        @media (max-width: 600px) {
+            th:nth-child(4), td:nth-child(4) { display: none; }
+            .history-container { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="history-container">
+    <h2>📜 LỊCH SỬ ĐẶT VÉ CỦA BẠN</h2>
+
+    <div id="loading">🔍 Đang tải dữ liệu, vui lòng chờ...</div>
+
+    <table id="historyTable" style="display:none;">
+        <thead>
+        <tr>
+            <th>Phim & Suất chiếu</th>
+            <th>Phòng</th>
+            <th>Ghế</th>
+            <th>Thời gian đặt</th>
+            <th>Giá vé</th>
+            <th>Trạng thái</th>
+        </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+    </table>
+
+    <a href="index.html" class="back-link">← Quay lại trang chủ</a>
+</div>
+
+<script>
+    async function loadHistory() {
+        // 1. Kiểm tra đăng nhập
+        const userJson = localStorage.getItem("loggedUser");
+        if (!userJson) {
+            alert("Vui lòng đăng nhập để xem lịch sử!");
+            window.location.href = "login.html";
+            return;
+        }
+
+        const user = JSON.parse(userJson);
+        const body = document.getElementById("historyBody");
+
+        try {
+            // 2. Gọi API lấy lịch sử theo ID (Chính xác 100%)
+            const res = await fetch(`http://localhost:8080/api/bookings/user/${user.id}`);
+
+            if (!res.ok) throw new Error("Lỗi API");
+
+            const bookings = await res.json();
+
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("historyTable").style.display = "table";
+
+            if (bookings.length === 0) {
+                body.innerHTML = "<tr><td colspan='6' style='text-align:center; padding: 50px;'>Bạn chưa có giao dịch nào. Hãy đặt vé ngay!</td></tr>";
+                return;
+            }
+
+            // 3. Render dữ liệu
+            body.innerHTML = "";
+            bookings.forEach(b => {
+                const bookingDate = new Date(b.bookingTime).toLocaleString('vi-VN', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                const showDate = b.seat?.showtime ?
+                    new Date(b.seat.showtime.startTime).toLocaleString('vi-VN', {
+                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                    }) : "N/A";
+
+                const movieTitle = b.seat?.showtime?.movie?.title || "Phim không xác định";
+                const roomName = b.seat?.showtime?.roomName || "N/A";
+                const price = b.seat?.showtime?.ticketPrice ? b.seat.showtime.ticketPrice.toLocaleString() : "0";
+
+                body.innerHTML += `
+                    <tr>
+                        <td>
+                            <span class="movie-name">${movieTitle}</span>
+                            <span class="info-sub">📅 ${showDate}</span>
+                        </td>
+                        <td>${roomName}</td>
+                        <td><span class="seat-tag">${b.seat.seatNumber}</span></td>
+                        <td><span class="info-sub">${bookingDate}</span></td>
+                        <td><span class="price-text">${price}đ</span></td>
+                        <td><span class="status-tag">ĐÃ THANH TOÁN</span></td>
+                    </tr>
+                `;
+            });
+        } catch (e) {
+            console.error(e);
+            document.getElementById("loading").innerHTML = "<p style='color:red;'>⚠️ Lỗi kết nối đến máy chủ. Vui lòng kiểm tra lại Back-end!</p>";
+        }
+    }
+
+    // Tự động tải dữ liệu khi mở trang
+    window.onload = loadHistory;
+</script>
+</body>
+</html>

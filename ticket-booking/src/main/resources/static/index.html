@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Cinema Star - Trang Chủ</title>
+    <style>
+        :root {
+            --primary: #e94560;
+            --bg: #1a1a2e;
+            --card: #16213e;
+            --footer: #0f172a;
+            --yellow: #f1c40f;
+            --text: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* --- NAVIGATION BAR --- */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 50px;
+            background: rgba(22, 33, 62, 0.95);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo h1 { color: var(--primary); margin: 0; font-size: 1.5rem; letter-spacing: 2px; }
+
+        .auth-buttons { display: flex; align-items: center; gap: 10px; }
+
+        .user-name { color: var(--yellow); font-weight: bold; font-size: 0.9rem; margin-right: 10px; }
+
+        .btn-auth {
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            text-decoration: none;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .btn-login { background: var(--primary); color: white; }
+        .btn-reg { background: #334155; color: white; }
+        .btn-admin { background: var(--yellow); color: #000; }
+        .btn-history { background: transparent; color: var(--yellow); border: 1px solid var(--yellow); }
+
+        .btn-auth:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+        .btn-logout { background: transparent; color: #94a3b8; border: 1px solid #334155; }
+        .btn-logout:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* --- CONTENT --- */
+        header { text-align: center; padding: 40px 0 20px; }
+        header p { color: #888; margin-top: 10px; }
+
+        .search-container { max-width: 600px; margin: 0 auto 40px; padding: 0 20px; }
+
+        #searchInput {
+            width: 100%; padding: 12px 25px; border-radius: 30px;
+            border: 2px solid #0f3460; background: var(--card); color: white;
+            font-size: 16px; outline: none; transition: 0.3s; box-sizing: border-box;
+        }
+        #searchInput:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(233, 69, 96, 0.5); }
+
+        .movie-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px; max-width: 1200px; margin: 0 auto; padding: 0 20px 40px;
+        }
+
+        .movie-card {
+            background: var(--card); border-radius: 15px; overflow: hidden;
+            transition: 0.3s; border: 1px solid #0f3460; cursor: pointer;
+        }
+        .movie-card:hover { transform: translateY(-10px); box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3); border-color: var(--primary); }
+        .movie-card img { width: 100%; height: 350px; object-fit: cover; }
+
+        .movie-info { padding: 20px; text-align: center; }
+        .movie-info h3 { margin: 10px 0; font-size: 1.1rem; color: var(--yellow); }
+        .movie-info p { color: #888; font-size: 0.85rem; margin-bottom: 15px; }
+
+        .btn-book-ui {
+            display: inline-block; background: var(--primary); color: white;
+            padding: 10px 20px; border-radius: 10px; font-weight: bold; font-size: 0.9rem;
+        }
+
+        /* --- MODAL --- */
+        #showtimeModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+        }
+        .modal-content { background: var(--card); padding: 30px; border-radius: 15px; width: 90%; max-width: 450px; text-align: center; border: 1px solid var(--primary); }
+        .st-btn {
+            background: #1e293b; color: white; border: 1px solid #334155; padding: 15px;
+            border-radius: 10px; cursor: pointer; width: 100%; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .st-btn:hover { background: var(--primary); }
+
+        /* --- MINI FOOTER --- */
+        footer {
+            background: var(--footer);
+            color: #64748b;
+            padding: 20px;
+            border-top: 1px solid #1e293b;
+            margin-top: auto;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+        footer strong { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo"><h1>CINEMA STAR</h1></div>
+    <div class="auth-buttons" id="authSection">
+    </div>
+</nav>
+
+<div class="main-content">
+    <header>
+        <p>Chọn bộ phim yêu thích và đặt vé ngay!</p>
+    </header>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" oninput="filterMovies()" placeholder="Tìm tên phim hoặc thể loại...">
+    </div>
+
+    <div id="movie-list" class="movie-grid">
+        <p style="grid-column: 1/-1; text-align: center;">Đang tải danh sách phim...</p>
+    </div>
+</div>
+
+<div id="showtimeModal">
+    <div class="modal-content">
+        <h2 id="modalTitle" style="margin-top:0; color:var(--yellow);"></h2>
+        <p style="color:#888; font-size: 0.9rem; margin-bottom: 20px;">Vui lòng chọn suất chiếu:</p>
+        <div id="showtimeList"></div>
+        <button onclick="closeModal()" style="background:none; border:none; color:#64748b; cursor:pointer; text-decoration:underline; margin-top: 15px;">Quay lại</button>
+    </div>
+</div>
+
+<footer>
+    &copy; 2026 <strong>Cinema Star Project</strong>. Sinh viên thực hiện: <strong>Đỗ Minh Hoàng</strong>.
+</footer>
+
+<script>
+    let allMovies = [];
+
+    function checkAuth() {
+        const authSection = document.getElementById("authSection");
+        if (!authSection) return;
+
+        const userJson = localStorage.getItem("loggedUser");
+        if (userJson) {
+            const user = JSON.parse(userJson);
+            let adminBtn = user.role === 'ADMIN' ? `<a href="admin.html" class="btn-auth btn-admin">QUẢN TRỊ</a>` : '';
+            let historyBtn = `<a href="history.html" class="btn-auth btn-history">📜 LỊCH SỬ ĐẶT VÉ</a>`;
+
+            authSection.innerHTML = `
+                ${adminBtn}
+                ${historyBtn}
+                <span class="user-name">Chào, ${user.fullName}</span>
+                <button onclick="handleLogout()" class="btn-auth btn-logout">ĐĂNG XUẤT</button>
+            `;
+        } else {
+            authSection.innerHTML = `
+                <a href="register.html" class="btn-auth btn-reg">ĐĂNG KÝ</a>
+                <a href="login.html" class="btn-auth btn-login">ĐĂNG NHẬP</a>
+            `;
+        }
+    }
+
+    function handleLogout() {
+        if(confirm("Bạn có muốn đăng xuất không?")) {
+            localStorage.clear();
+            window.location.reload();
+        }
+    }
+
+    async function loadMovies() {
+        const container = document.getElementById("movie-list");
+        if (!container) return;
+
+        try {
+            const response = await fetch("http://localhost:8080/api/movies");
+            if (!response.ok) throw new Error("API Error");
+            allMovies = await response.json();
+            renderMovies(allMovies);
+        } catch (error) {
+            container.innerHTML = "<p style='grid-column: 1/-1; text-align: center; color: red;'>Lỗi kết nối máy chủ! Hãy kiểm tra Back-end.</p>";
+        }
+    }
+
+    function renderMovies(movies) {
+        const container = document.getElementById("movie-list");
+        if (!container) return;
+        container.innerHTML = movies.length ? "" : "<p style='grid-column: 1/-1; text-align: center;'>Không có phim nào khớp.</p>";
+
+        movies.forEach(movie => {
+            const card = document.createElement("div");
+            card.className = "movie-card";
+            card.onclick = () => openModal(movie);
+            card.innerHTML = `
+                <img src="${movie.posterUrl}" alt="${movie.title}">
+                <div class="movie-info">
+                    <h3>${movie.title}</h3>
+                    <p>${movie.genre} | ${movie.duration} phút</p>
+                    <div class="btn-book-ui">🎟️ ĐẶT VÉ NGAY</div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    async function openModal(movie) {
+        const modal = document.getElementById("showtimeModal");
+        const list = document.getElementById("showtimeList");
+        const title = document.getElementById("modalTitle");
+
+        title.innerText = movie.title;
+        list.innerHTML = "<p>Đang tải suất chiếu...</p>";
+        modal.style.display = "flex";
+
+        try {
+            const res = await fetch(`http://localhost:8080/api/showtimes/movie/${movie.id}`);
+            const showtimes = await res.json();
+            list.innerHTML = showtimes.length ? "" : "<p>Hiện không có suất chiếu nào.</p>";
+            showtimes.forEach(st => {
+                const time = new Date(st.startTime).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+                list.innerHTML += `
+                    <button class="st-btn" onclick="window.location.href='seats.html?showtimeId=${st.id}'">
+                        <span>${time}</span>
+                        <small>${st.roomName} - ${st.ticketPrice.toLocaleString()}đ</small>
+                    </button>`;
+            });
+        } catch (e) { list.innerHTML = "Lỗi tải dữ liệu!"; }
+    }
+
+    function closeModal() { document.getElementById("showtimeModal").style.display = "none"; }
+
+    function filterMovies() {
+        const kw = document.getElementById("searchInput").value.toLowerCase();
+        renderMovies(allMovies.filter(m => m.title.toLowerCase().includes(kw) || m.genre.toLowerCase().includes(kw)));
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        checkAuth();
+        loadMovies();
+    });
+</script>
+</body>
+</html>
